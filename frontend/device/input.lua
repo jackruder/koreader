@@ -306,7 +306,7 @@ function Input:init()
     local custom_event_map_location = string.format(
         "%s/%s", DataStorage:getSettingsDir(), "event_map.lua")
     local ok, custom_event_map = pcall(dofile, custom_event_map_location)
-    if ok then
+    if ok and custom_event_map then
         for key, value in pairs(custom_event_map) do
             self.event_map[key] = value
         end
