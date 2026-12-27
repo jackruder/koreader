@@ -1405,11 +1405,26 @@ function KindleVoyage:init()
 
     Kindle.init(self)
 
-    -- Re-enable WhisperTouch keys when started without framework
+    -- Make sure the WhisperTouch (PagePress) keys are enabled.
+    -- That's obviously needed when started without the framework, but deviced may also have them
+    -- switched off while the framework is up and we're in the foreground, in which case
+    -- fsr_keypad is detected & opened just fine, but never reports a single event.
+    local function enableFSRKeypad(lipc_handle)
+        lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadEnable", 1)
+        lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadPrevEnable", 1)
+        lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadNextEnable", 1)
+    end
     if self.framework_lipc_handle then
-        self.framework_lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadEnable", 1)
-        self.framework_lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadPrevEnable", 1)
-        self.framework_lipc_handle:set_int_property("com.lab126.deviced", "fsrkeypadNextEnable", 1)
+        enableFSRKeypad(self.framework_lipc_handle)
+    else
+        local haslipc, lipc = pcall(require, "liblipclua")
+        if haslipc then
+            local lipc_handle = lipc.init("com.github.koreader.fsrkeypad")
+            if lipc_handle then
+                enableFSRKeypad(lipc_handle)
+                lipc_handle:close()
+            end
+        end
     end
 end
 
